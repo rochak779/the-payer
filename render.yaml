@@ -15,16 +15,21 @@ services:
       - key: HOSTED
         value: "1"
       - key: CHECKER
-        value: gemini
+        value: featherless
       - key: PARSER
-        value: gemini
+        value: featherless
       - key: SEARCH
         value: channel3
       - key: SHOPPER
-        value: gemini
+        value: featherless
       - key: PAYMENTS
         value: paypal
-      - key: GEMINI_API_KEY
+      # Together these cap AI spend at $4: the balance was $24.90 on 24 Dec 2026. If you add credit, raise the minimum by the same amount.
+      - key: AI_SPEND_LIMIT_USD
+        value: "4"
+      - key: FEATHERLESS_MIN_BALANCE_USD
+        value: "20.90"
+      - key: FEATHERLESS_API_KEY
         sync: false
       - key: CHANNEL3_API_KEY
         sync: false

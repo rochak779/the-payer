@@ -126,6 +126,12 @@ export function AskAgent({ suggestions }: { suggestions: readonly string[] }) {
           placeholder="What should the agent buy?"
           className={FIELD}
         />
+        {/* Above the suggestions, so the tab bar doesn't cover it on a phone. */}
+        <Button className="w-full" busy={busy} disabled={busy || !task.trim()} onClick={submit}>
+          {busy ? 'Agent is working…' : 'Send to agent'}
+          {!busy && <Nudge><ArrowIcon width={18} height={18} strokeWidth={2} /></Nudge>}
+        </Button>
+        {error && <Note tone="error">{error}</Note>}
         <div className="flex flex-wrap gap-2">
           {suggestions.map((ex) => (
             <button key={ex} type="button" onClick={() => setTask(ex)} aria-pressed={task === ex} className={CHIP}>
@@ -133,11 +139,6 @@ export function AskAgent({ suggestions }: { suggestions: readonly string[] }) {
             </button>
           ))}
         </div>
-        <Button className="w-full" busy={busy} disabled={busy || !task.trim()} onClick={submit}>
-          {busy ? 'Agent is working…' : 'Send to agent'}
-          {!busy && <Nudge><ArrowIcon width={18} height={18} strokeWidth={2} /></Nudge>}
-        </Button>
-        {error && <Note tone="error">{error}</Note>}
       </div>
 
       {run && (

@@ -6,6 +6,7 @@ import { after } from 'next/server';
 import { z } from 'zod';
 import { userDecides } from '@/approvals/approvals';
 import { getDeps } from '@/deps';
+import { overQuota } from '@/domain/serviceError';
 import { Rule } from '@/domain/types';
 import { executeRun, startRun } from '@/flow/runs';
 import { payPalClientFromEnv } from '@/integrations/paypal/client';
@@ -15,6 +16,7 @@ import { appendLog } from '@/log/log';
 import { setAgentEnabled } from '@/payments/agentSwitch';
 import { fulfil } from '@/payments/fulfil';
 import { checkedBy, explainRule } from '@/rules/explain';
+import { patternParser } from '@/rules/patternParser';
 import { currentVisitorId } from '@/store/visitor';
 
 export type PreviewItem = { rule: Rule; explanation: string; checkedBy: string };
@@ -27,7 +29,12 @@ async function liveAllowed(kind: 'task' | 'preview'): Promise<boolean> {
 
 export async function previewRules(text: string): Promise<PreviewItem[]> {
   // Past the limit this is the pattern reader, which is offline anyway, so nothing is shown.
-  const rules = await (await getDeps({ live: await liveAllowed('preview') })).parser.parse(text);
+  const { parser } = await getDeps({ live: await liveAllowed('preview') });
+  const rules = await parser.parse(text).catch((err: unknown) => {
+    // Hosted: a used-up AI limit falls back to the offline reader, as tasks do.
+    if (process.env.HOSTED === '1' && overQuota(err)) return patternParser.parse(text);
+    throw err;
+  });
   return rules.map((rule) => ({ rule, explanation: explainRule(rule), checkedBy: checkedBy(rule) }));
 }
 

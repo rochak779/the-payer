@@ -1,8 +1,7 @@
-import type { Content, FunctionCall, GoogleGenAI, Part } from '@google/genai';
-import { z } from 'zod';
-import type { SearchResult, Shopper } from '@/agent/types';
-import { formatMoney } from '@/domain/money';
-import { MAX_STEPS, PurchaseInput, STOP_NOTE, SearchInput, TOOL_DESCRIPTIONS, systemPrompt, toPurchaseRequest } from '@/integrations/claude/shopper';
+import type { Content, GoogleGenAI, Part } from '@google/genai';
+import { toolHandlers } from '@/agent/toolHandlers';
+import type { Shopper } from '@/agent/types';
+import { MAX_STEPS, PurchaseInput, STOP_NOTE, SearchInput, TOOL_DESCRIPTIONS, systemPrompt } from '@/integrations/claude/shopper';
 import { CALL_DEADLINE_MS, GEMINI_MODEL, RETRY, gemini, geminiJsonSchema } from './client';
 
 /** Finish reasons that mean the model refused, like Claude's `refusal` stop reason. */
@@ -15,8 +14,6 @@ function stopNote(reason: string): string {
   return STOP_NOTE.other(reason);
 }
 
-type Handler = (args: Record<string, unknown>) => Promise<unknown>;
-
 /**
  * The Claude agent on Gemini: same instructions, same two tools, same limits. Claude's SDK runs the tool
  * loop itself; here it is written out. A tool error goes back to the model as an error, as Claude's runner does.
@@ -27,24 +24,7 @@ export function createGeminiShopper(opts: { model?: string; client?: GoogleGenAI
     name: `gemini:${model}`,
     async run(task, tools, emit) {
       const today = (opts.clock?.() ?? new Date()).toISOString().slice(0, 10);
-      const seen: SearchResult[] = [];
-
-      const handlers = new Map<string, Handler>([
-        ['search_web', async (args) => {
-          const { query } = SearchInput.parse(args);
-          emit({ kind: 'search', text: query });
-          const results = await tools.searchWeb(query);
-          seen.push(...results);
-          for (const r of results) emit({ kind: 'found', text: `${r.title} (${r.url})` });
-          return results;
-        }],
-        ['request_purchase', async (args) => {
-          const req = toPurchaseRequest(PurchaseInput.parse(args), today, seen);
-          emit({ kind: 'request', text: `Asking to buy ${req.item} at ${req.merchant} for ${formatMoney(req.total)}` });
-          const decision = await tools.requestPurchase(req);
-          return { outcome: decision.outcome, reason: decision.summary };
-        }],
-      ]);
+      const answer = toolHandlers(tools, emit, today);
 
       const config = {
         systemInstruction: systemPrompt(today),
@@ -78,20 +58,10 @@ export function createGeminiShopper(opts: { model?: string; client?: GoogleGenAI
         // The model's turn goes back unchanged: Gemini needs its thought signatures on the next call.
         contents.push(candidate.content);
         const answers: Part[] = [];
-        for (const call of calls) answers.push({ functionResponse: { ...(call.id && { id: call.id }), name: call.name, response: await answer(handlers, call) } });
+        for (const call of calls) answers.push({ functionResponse: { ...(call.id && { id: call.id }), name: call.name, response: await answer(call.name, call.args ?? {}) } });
         contents.push({ role: 'user', parts: answers });
       }
       emit({ kind: 'status', text: STOP_NOTE.cap });
     },
   };
-}
-
-async function answer(handlers: Map<string, Handler>, call: FunctionCall): Promise<Record<string, unknown>> {
-  const handler = call.name === undefined ? undefined : handlers.get(call.name);
-  if (!handler) return { error: `Tool '${call.name}' not found` };
-  try {
-    return { output: await handler(call.args ?? {}) };
-  } catch (err) {
-    return { error: err instanceof z.ZodError ? z.prettifyError(err) : err instanceof Error ? err.message : String(err) };
-  }
 }

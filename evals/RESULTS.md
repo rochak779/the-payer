@@ -14,8 +14,14 @@ Fixed rule set: `evals/rules.json` (10 rules). 67 cases (50 dev / 17 held-out te
 | keyword-baseline (67 cases) | 2026-10-16 | test | 9/17 (53%) | 5 | 3 | 0 | 0 |
 | gemini-3.5-flash-lite v3, run 1 / 2 | 2026-10-16 | dev | 48/50, 47/50 | 0, 1 | 1, 1 | 1, 1 | 0, 0 |
 | gemini-3.5-flash-lite v3, run 1 / 2 | 2026-10-16 | test | 13/17, 14/17 | 1, 0 | 2, 2 | 1, 1 | 0, 0 |
-| **gemini-3.5-flash-lite v4, run 1 / 2 (current, final)** | 2026-10-16 | dev | 48/50, 47/50 | 0, 1 | 1, 1 | 1, 1 | 0, 0 |
-| **gemini-3.5-flash-lite v4, run 1 / 2 (current, final)** | 2026-10-16 | test | 14/17, 14/17 | 0, 0 | 2, 2 | 1, 1 | 0, 0 |
+| **gemini-3.5-flash-lite v4, run 1 / 2 (hackathon version)** | 2026-10-16 | dev | 48/50, 47/50 | 0, 1 | 1, 1 | 1, 1 | 0, 0 |
+| **gemini-3.5-flash-lite v4, run 1 / 2 (hackathon version)** | 2026-10-16 | test | 14/17, 14/17 | 0, 0 | 2, 2 | 1, 1 | 0, 0 |
+| Qwen3.8-27B v5, run 1 / 2 | 2026-12-24 | dev | 40/50, 40/50 | 0, 0 | 8, 8 | 2, 2 | 0, 0 |
+| Qwen3.8-27B v5, run 1 / 2 | 2026-12-24 | test | 12/17, 12/17 | 0, 0 | 4, 4 | 1, 1 | 0, 0 |
+| Qwen3.8-27B v6, run 1 / 2 | 2026-12-24 | dev | 46/50, 46/50 | 0, 0 | 2, 2 | 2, 2 | 0, 0 |
+| Qwen3.8-27B v6, run 1 / 2 | 2026-12-24 | test | 13/17, 13/17 | 0, 0 | 3, 3 | 1, 1 | 0, 0 |
+| **Qwen3.8-27B v7, run 1 / 2 (current)** | 2026-12-24 | dev | 47/50, 47/50 | 0, 0 | 1, 1 | 2, 2 | 0, 0 |
+| **Qwen3.8-27B v7, run 1 / 2 (current)** | 2026-12-24 | test | 14/17, 14/17 | 0, 0 | 2, 2 | 1, 1 | 0, 0 |
 | claude-sonnet-5-5 v1, v2, final | pending | dev + test | – | – | – | – | – |
 
 Saved runs: `evals/results/2026-10-15T22-42-40-898Z_keyword-baseline_baseline.json`, `evals/results/2026-10-16T08-34-42-700Z_gemini_gemini-3.5-flash-lite_v1_flash-lite-v1.json`, `evals/results/2026-10-16T08-48-36-027Z_gemini_gemini-3.5-flash-lite_v2_v2.json`, `evals/results/2026-10-16T08-59-41-427Z_keyword-baseline_baseline-67.json`, `evals/results/2026-10-16T09-05-09-548Z_gemini_gemini-3.5-flash-lite_v3_v3.json`, `evals/results/2026-10-16T09-11-44-950Z_gemini_gemini-3.5-flash-lite_v3_v3-repeat.json`, `evals/results/2026-10-16T09-17-54-227Z_gemini_gemini-3.5-flash-lite_v4_v4.json`, `evals/results/2026-10-16T09-23-09-023Z_gemini_gemini-3.5-flash-lite_v4_v4-repeat.json`.
@@ -77,3 +83,9 @@ Does "here's what I understood" match what the person meant? 22 plain-English ru
 **Reader prompt v2 (19 Oct).** While recording the demo video, Gemini read "Ask me about gifts." as "only gift cards are allowed" in 2 of 7 readings (1 of 10 in a repeat), so it asked about every purchase. The new case p22 showed the same mix-up: the model read "ask me about X" as "only X". Prompt v2 says what each mode means ("block": buying one of these breaches the rule; "allow_only": buying anything else does), uses "allow_only" only for only / just / nothing but, and maps "ask me about X" to block-with-ask for a category, or a judgement rule otherwise (gifts can be any kind of purchase). Repeated on the video's rules: 20/20 right. The two old "only…" misses (p08, p12) were right in both runs too.
 
 UI check (16 Oct, `PARSER=gemini npm run dev`): "Keep train tickets under £100 and never buy first class." on /rules shows two rules, "Trains over £100 → I'll ask you first" (checked by code) and "never buy first class" (judged by AI, blocks). Saved runs: `evals/results/parse/`.
+
+## Prompts v5 to v7, on Qwen3.8-27B (24 Dec 2026)
+The hosted demo moved from Gemini to Qwen3.8-27B on Featherless (thinking off, temperature 0). No run had a wrong approval or a missed block.
+- **v5: price check.** Flags a total that looks like an instalment or is implausibly low. No saved Gemini run: three cases failed on service errors.
+- **v6: rules about special situations.** Qwen said "unsure" whenever a listing didn't rule out a gift or a fake shop. The prompt now says that is "clear" unless something hints at it.
+- **v7: no recipient named.** Live, a plain mug still asked "is it for you?". One example was added. **It also covers a held-out case** (`within-09`, a book with no recipient), so v7's 14/17 isn't a fully fresh result; v6's 13/17 is the cleaner figure.
