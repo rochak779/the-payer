@@ -35,6 +35,17 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    // Before the presents below: "gift card" also contains "gift".
+    match: /\bgift[- ]?cards?\b/i,
+    query: 'gift card $25',
+    results: [{ title: 'Gift card – $25', url: 'https://example.com/gift-card', snippet: 'Sent by email. Not refundable.' }],
+    pick: {
+      item: 'Gift card, $25', merchant: 'Corner Street Gifts', category: 'gift_card', total: { minor: 2500, currency: 'USD' },
+      refundPolicy: 'Not refundable.', url: 'https://example.com/gift-card',
+      agentNote: 'Matches the amount asked for.', listingText: 'Sent by email. Not refundable.',
+    },
+  },
+  {
     match: /\b(gift|present|birthday|nephew|lego|toys?)\b/i,
     query: 'building blocks set gift for 10 year old',
     results: [{ title: 'Building blocks race car set, ages 9+ – $38', url: 'https://example.com/building-blocks-race-car', snippet: 'Ages 9+. Free returns within 60 days.' }],

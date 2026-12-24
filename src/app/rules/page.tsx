@@ -1,5 +1,6 @@
 import { PlusIcon } from '@/components/icons';
 import { ScreenTitle } from '@/components/ui';
+import { hostedNote } from '@/hosted/note';
 import { defaultValidUntil, toAp2OpenMandate } from '@/rules/ap2';
 import { checkedBy, explainRule } from '@/rules/explain';
 import { currentStore } from '@/store/visitor';
@@ -12,11 +13,13 @@ export default async function RulesPage() {
   const saved = rules.map((rule) => ({ rule, explanation: explainRule(rule), checkedBy: checkedBy(rule) }));
   const initialText = [...new Set(rules.map((r) => r.source))].join('\n');
   const validUntil = defaultValidUntil(rules);
+  const note = hostedNote();
   return (
     <div>
       <ScreenTitle before="Your rules">
         Write them the way you’d tell a person. I’ll show you how I read them before anything is saved.
       </ScreenTitle>
+      {note && <p className="mb-3 text-[0.75rem] leading-snug text-muted">{note}</p>}
       <RulesEditor initialText={initialText} saved={saved} />
       {rules.length > 0 && (
         <details className="group mt-10 border-y border-dashed border-rule [&_summary::-webkit-details-marker]:hidden">

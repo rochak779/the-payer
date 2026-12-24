@@ -8,12 +8,13 @@ Ask me before buying anything that's a gift or for someone else.
 No gift cards.`;
 
 /**
- * One task per outcome, in this order: approved and paid, asks first, blocked (offline; live listings are all new).
+ * Approved and paid, asks first, blocked, then a second approval (offline, the headphones are refurbished, so blocked).
  * The first two are the wordings that gave stable, unbranded live picks in Session 10.
  */
 export const SUGGESTED_TASKS: readonly string[] = [
   'Buy a plain white ceramic coffee mug, under $15',
   "Buy a wooden building blocks set for my nephew's birthday, about $40",
+  'Buy a $25 gift card',
   'Buy wireless headphones under $80',
 ];
 

@@ -28,10 +28,11 @@ Built for the PayPal AI Hackathon (October to November 2026), entirely on PayPal
    Write your own and press **Show me what you understood** to see how the app reads them before you save.
 2. **Ask: the mug.** Press the suggestion "Buy a plain white ceramic coffee mug, under $15". The agent searches real US shops through Channel3, picks a listing and asks to buy it. The rules allow it, so PayPal holds exactly the listing's price, the payment check agrees, and PayPal takes it: "Paid $…, once, for this purchase only."
 3. **Ask: the present.** "Buy a wooden building blocks set for my nephew's birthday, about $40". The gift rule means it asks you first. Open **Approvals**, see why, and press **Approve**. It's paid the same way.
-4. **Ask: the headphones.** "Buy wireless headphones under $80". Live listings are almost always new, so this one is usually approved and paid. On the offline listings the headphones are refurbished, and "Only new items" blocks them: run it locally to see that.
-5. **Activity.** Every decision is listed with its reason, and each paid purchase shows "PayPal took $… (capture …)". On a paid purchase, play the shop trying it on: **Shop asks for $20 more**, **Another shop asks** or **Shop asks again**. The payment check refuses each one before PayPal is even called. (On its own, PayPal lets a shop take up to 15% more than was held, capped at $75. Your rules hold it to the penny.)
-6. **The off switch.** Turn the agent off on Activity: anything waiting for you is cancelled, open PayPal holds are voided, and a new task stops at once, without shopping. Turn it back on to carry on.
-7. **How well does it decide?** The button at the bottom of Activity shows the checker's measured scores against a keyword baseline (see Evals below).
+4. **Ask: the gift card.** "Buy a $25 gift card". The "No gift cards" rule blocks it.
+5. **Ask: the headphones.** "Buy wireless headphones under $80". Live listings are almost always new, so this one is usually approved and paid. On the offline listings the headphones are refurbished, and "Only new items" blocks them: run it locally to see that.
+6. **Activity.** Every decision is listed with its reason, and each paid purchase shows "PayPal took $… (capture …)". On a paid purchase, play the shop trying it on: **Shop asks for $20 more**, **Another shop asks** or **Shop asks again**. The payment check refuses each one before PayPal is even called. (On its own, PayPal lets a shop take up to 15% more than was held, capped at $75. Your rules hold it to the penny.)
+7. **The off switch.** Turn the agent off on Activity: anything waiting for you is cancelled, open PayPal holds are voided, and a new task stops at once, without shopping. Turn it back on to carry on.
+8. **How well does it decide?** The button at the bottom of Activity shows the checker's measured scores against a keyword baseline (see Evals below).
 
 ## How it works
 
@@ -107,7 +108,7 @@ npm run seed      # fresh data with the four demo rules
 npm run dev       # http://localhost:3000
 ```
 
-Offline, the agent picks from canned listings at fictional shops, the checker is the keyword baseline, the rule reader is a simple pattern reader, and payments are offline test payments. The three suggested tasks give the three outcomes: the mug is approved and paid ($12), the present asks, and the refurbished headphones are blocked. From the terminal: `npm run demo:flow -- 'Buy a plain white ceramic coffee mug, under $15'`.
+Offline, the agent picks from canned listings at fictional shops, the checker is the keyword baseline, the rule reader is a simple pattern reader, and payments are offline test payments. The suggested tasks cover all three outcomes: the mug is approved and paid ($12), the present asks, and the refurbished headphones are blocked. From the terminal: `npm run demo:flow -- 'Buy a plain white ceramic coffee mug, under $15'`.
 
 **With the live services:** copy `.env.example` to `.env.local` and set:
 

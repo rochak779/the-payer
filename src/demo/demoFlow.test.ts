@@ -24,7 +24,7 @@ async function demoRun(task: string) {
 }
 
 describe('offline retail demo', () => {
-  const [mug, nephew, headphones] = SUGGESTED_TASKS;
+  const [mug, nephew, giftCard, headphones] = SUGGESTED_TASKS;
 
   it('the mug is approved and paid exactly $12', async () => {
     const { approval, logTypes } = await demoRun(mug);
@@ -36,6 +36,12 @@ describe('offline retail demo', () => {
   it('the present for the nephew waits for the person to decide', async () => {
     const { approval } = await demoRun(nephew);
     expect(approval.status).toBe('pending');
+  });
+
+  it('the gift card is blocked by code, without the AI', async () => {
+    const { approval } = await demoRun(giftCard);
+    expect(approval.status).toBe('blocked');
+    expect(approval.decision.reasons[0].by).toBe('code');
   });
 
   it('the refurbished headphones are blocked by the new-items rule', async () => {
