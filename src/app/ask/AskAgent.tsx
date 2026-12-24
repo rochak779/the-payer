@@ -76,7 +76,7 @@ function Step({ e }: { e: RunEvent }) {
 }
 
 /** `suggestions` come from the server: the demo module uses Node's crypto, so the browser can't import it. */
-export function AskAgent({ suggestions }: { suggestions: readonly string[] }) {
+export function AskAgent({ suggestions, note }: { suggestions: readonly string[]; note: string | null }) {
   const [task, setTask] = useState('');
   const [runId, setRunId] = useState<string | null>(null);
   const [run, setRun] = useState<RunView | null>(null);
@@ -124,8 +124,14 @@ export function AskAgent({ suggestions }: { suggestions: readonly string[] }) {
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !busy && task.trim()) submit(); }}
           rows={3}
           placeholder="What should the agent buy?"
-          className={FIELD}
+          className={`${FIELD} min-h-[5.5rem]!`}
         />
+        {/* Above the suggestions, so the tab bar doesn't cover it on a phone. */}
+        <Button className="w-full" busy={busy} disabled={busy || !task.trim()} onClick={submit}>
+          {busy ? 'Agent is working…' : 'Send to agent'}
+          {!busy && <Nudge><ArrowIcon width={18} height={18} strokeWidth={2} /></Nudge>}
+        </Button>
+        {error && <Note tone="error">{error}</Note>}
         <div className="flex flex-wrap gap-2">
           {suggestions.map((ex) => (
             <button key={ex} type="button" onClick={() => setTask(ex)} aria-pressed={task === ex} className={CHIP}>
@@ -133,11 +139,7 @@ export function AskAgent({ suggestions }: { suggestions: readonly string[] }) {
             </button>
           ))}
         </div>
-        <Button className="w-full" busy={busy} disabled={busy || !task.trim()} onClick={submit}>
-          {busy ? 'Agent is working…' : 'Send to agent'}
-          {!busy && <Nudge><ArrowIcon width={18} height={18} strokeWidth={2} /></Nudge>}
-        </Button>
-        {error && <Note tone="error">{error}</Note>}
+        {note && <p className="text-[0.75rem] leading-snug text-muted">{note}</p>}
       </div>
 
       {run && (

@@ -1,13 +1,19 @@
 import { formatMoney } from '@/domain/money';
-import { scenarioFor } from './fixtures';
+import { FALLBACK, scenarioFor } from './fixtures';
 import type { Shopper } from './types';
 
-/** Offline agent: picks a canned scenario from the task's words and follows the same steps as the real agent. */
-export function createScriptedShopper(clock: () => Date = () => new Date()): Shopper {
+export const ONLY_SUGGESTED = 'The offline demo agent only knows the suggested tasks. Pick one of those to see how it works.';
+
+/**
+ * Offline agent: picks a canned scenario from the task's words and follows the same steps as the real agent.
+ * With `onlyKnown`, a task that matches none gets a plain answer instead of an unrelated purchase.
+ */
+export function createScriptedShopper(clock: () => Date = () => new Date(), { onlyKnown = false } = {}): Shopper {
   return {
     name: 'scripted',
     async run(task, tools, emit) {
       const scenario = scenarioFor(task);
+      if (onlyKnown && scenario === FALLBACK) return emit({ kind: 'status', text: ONLY_SUGGESTED });
       emit({ kind: 'status', text: 'Looking for options…' });
       emit({ kind: 'search', text: scenario.query });
       const results = await tools.searchWeb(scenario.query);

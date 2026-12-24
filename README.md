@@ -14,7 +14,7 @@ Built for the PayPal AI Hackathon (October to November 2026), entirely on PayPal
 
 - **Nothing to install, no login.** Each visitor gets their own copy of the demo: four spending rules, and a PayPal sandbox buyer that's already connected (the Ask screen says "Using the demo PayPal buyer (sandbox)").
 - **Optional: use your own PayPal sandbox buyer.** If you have a personal account in PayPal's developer sandbox, press **Connect your own PayPal sandbox account** on the Ask screen. PayPal opens in a new tab: log in and agree. PayPal's sandbox then shows an error page instead of sending you back, but it has recorded your approval. Close that tab and press **Finish connecting**; the app checks with PayPal before saving.
-- **Please type nothing personal.** What you type is sent to Google's Gemini, and Google may use it to improve its products.
+- **Please type nothing personal.** What you type is sent to Featherless, which says it doesn't log or store prompts.
 - It's sandbox money in US dollars. Nothing real is bought or paid.
 
 ## A 3-minute tour
@@ -28,10 +28,11 @@ Built for the PayPal AI Hackathon (October to November 2026), entirely on PayPal
    Write your own and press **Show me what you understood** to see how the app reads them before you save.
 2. **Ask: the mug.** Press the suggestion "Buy a plain white ceramic coffee mug, under $15". The agent searches real US shops through Channel3, picks a listing and asks to buy it. The rules allow it, so PayPal holds exactly the listing's price, the payment check agrees, and PayPal takes it: "Paid $…, once, for this purchase only."
 3. **Ask: the present.** "Buy a wooden building blocks set for my nephew's birthday, about $40". The gift rule means it asks you first. Open **Approvals**, see why, and press **Approve**. It's paid the same way.
-4. **Ask: the headphones.** "Buy wireless headphones under $80". Live listings are almost always new, so this one is usually approved and paid. On the offline listings the headphones are refurbished, and "Only new items" blocks them: run it locally to see that.
-5. **Activity.** Every decision is listed with its reason, and each paid purchase shows "PayPal took $… (capture …)". On a paid purchase, play the shop trying it on: **Shop asks for $20 more**, **Another shop asks** or **Shop asks again**. The payment check refuses each one before PayPal is even called. (On its own, PayPal lets a shop take up to 15% more than was held, capped at $75. Your rules hold it to the penny.)
-6. **The off switch.** Turn the agent off on Activity: anything waiting for you is cancelled, open PayPal holds are voided, and a new task stops at once, without shopping. Turn it back on to carry on.
-7. **How well does it decide?** The button at the bottom of Activity shows the checker's measured scores against a keyword baseline (see Evals below).
+4. **Ask: the gift card.** "Buy a $25 gift card". The "No gift cards" rule blocks it.
+5. **Ask: the headphones.** "Buy wireless headphones under $80". Live listings are almost always new, so this one is usually approved and paid. On the offline listings the headphones are refurbished, and "Only new items" blocks them: run it locally to see that.
+6. **Activity.** Every decision is listed with its reason, and each paid purchase shows "PayPal took $… (capture …)". On a paid purchase, play the shop trying it on: **Shop asks for $20 more**, **Another shop asks** or **Shop asks again**. The payment check refuses each one before PayPal is even called. (On its own, PayPal lets a shop take up to 15% more than was held, capped at $75. Your rules hold it to the penny.)
+7. **The off switch.** Turn the agent off on Activity: anything waiting for you is cancelled, open PayPal holds are voided, and a new task stops at once, without shopping. Turn it back on to carry on.
+8. **How well does it decide?** The button at the bottom of Activity shows the checker's measured scores against a keyword baseline (see Evals below).
 
 ## How it works
 
@@ -64,7 +65,8 @@ Every call that moves money sends a fixed `PayPal-Request-Id` built from the pur
 
 ## AI used
 
-- **Gemini `gemini-3.5-flash-lite`** (Google, through `@google/genai`) does three jobs: the **shopping agent**, the **rule reader** and the **checker** for fuzzy rules. Each job can be switched to Claude, which is built but not yet measured.
+- **Qwen3.8-27B** (open weights, through [Featherless](https://featherless.ai)) does three jobs in the hosted demo: the **shopping agent**, the **rule reader** and the **checker** for fuzzy rules. Each job can be switched to Gemini `gemini-3.5-flash-lite`, which the hackathon version used, or to Claude, which is built but not yet measured.
+- **Spending is capped in code.** Every Featherless call reserves money before it is sent and records what it really cost. At the limit (`AI_SPEND_LIMIT_USD`, $4 by default) or the account's minimum balance (`FEATHERLESS_MIN_BALANCE_USD`), the demo switches to the offline agent.
 - **Built with Claude Code.** The code, tests and docs were written with Claude Code, session by session, from the plan in `docs/superpowers/plans/`.
 
 ## Channel3 and Render
@@ -82,12 +84,14 @@ The checker was measured against a keyword baseline (the way a simple guardrail 
 | Keyword baseline | held out (17) | 9 (53%) | 5 | 3 |
 | Gemini 3.5 Flash-Lite, prompt v4, two runs | dev (50) | 48, 47 | 0, 1 | 1, 1 |
 | Gemini 3.5 Flash-Lite, prompt v4, two runs | held out (17) | 14, 14 (82%) | 0, 0 | 2, 2 |
+| **Qwen3.8-27B, prompt v7, two runs (current)** | dev (50) | 47, 47 | 0, 0 | 1, 1 |
+| **Qwen3.8-27B, prompt v7, two runs (current)** | held out (17) | 14, 14 (82%) | 0, 0 | 2, 2 |
 
 - **Wrong approvals** (money spent that shouldn't have been) are the worst failure: 0 to 1 per run across all 67 cases, against 17 for the baseline.
 - **Needless asks** are the annoyance. The baseline shows both failures: it asks about harmless words, and it approves paraphrases it has no keyword for, such as "All sales final" against "nothing non-refundable".
-- **These scores are for prompt v4.** Prompt v5 adds the price check and hasn't been measured yet.
+- **The held-out cases aren't fully fresh for v7.** Its last line, added after a live run, also covers a held-out case (a book with no recipient). Prompt v6, without that line, scored 13/17 twice, also with no wrong approvals.
 - **Read the zero with care:** across prompt versions it's 0 to 1 held-out wrong approvals per run, and one run moves by a case or two.
-- **Rule reading** ("here's what I understood"), 22 plain-English rules: Gemini 21/22 and 20/22 over two runs; the offline pattern reader 15/22.
+- **Rule reading** ("here's what I understood"), 22 plain-English rules: Gemini 21/22 and 20/22 over two runs; Qwen3.8-27B 20/22 in one; the offline pattern reader 15/22.
 - **Live retail runs:** the demo tasks were run 24 times live (Gemini, Channel3 and the PayPal sandbox). All 25 purchase requests used the listing's own price and shop, and each of the 17 paid purchases is one PayPal hold and one completed capture at that price. Two misreads were found and fixed, test first: a toy set filed as a gift card, and brand names added to searches.
 
 The eval set predates the retail demo (it uses hotels, gifts and refund terms, mostly in pounds). Full results: `evals/RESULTS.md` and the saved runs in `evals/results/`. Commands: `npm run eval -- --checker gemini --concurrency 1` and `npm run eval:parse -- --parser gemini`.
@@ -104,7 +108,7 @@ npm run seed      # fresh data with the four demo rules
 npm run dev       # http://localhost:3000
 ```
 
-Offline, the agent picks from canned listings at fictional shops, the checker is the keyword baseline, the rule reader is a simple pattern reader, and payments are offline test payments. The three suggested tasks give the three outcomes: the mug is approved and paid ($12), the present asks, and the refurbished headphones are blocked. From the terminal: `npm run demo:flow -- 'Buy a plain white ceramic coffee mug, under $15'`.
+Offline, the agent picks from canned listings at fictional shops, the checker is the keyword baseline, the rule reader is a simple pattern reader, and payments are offline test payments. The suggested tasks cover all three outcomes: the mug is approved and paid ($12), the present asks, and the refurbished headphones are blocked. From the terminal: `npm run demo:flow -- 'Buy a plain white ceramic coffee mug, under $15'`.
 
 **With the live services:** copy `.env.example` to `.env.local` and set:
 
@@ -119,7 +123,7 @@ Each switch is separate, so you can turn on one service at a time. PayPal needs 
 
 Other switches: `SEARCH=firecrawl` searches the web with Firecrawl instead, and `CHECKER=claude PARSER=claude SHOPPER=claude` uses Claude (`ANTHROPIC_API_KEY`), built but unmeasured.
 
-**Deploy your own:** in Render, choose **New → Blueprint** and pick this repo. Render reads `render.yaml` and asks for `GEMINI_API_KEY`, `CHANNEL3_API_KEY`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_VAULT_ID` (the demo buyer, so visitors start connected) and `APP_URL` (the service's own address, shown on its Render page). Don't set `NODE_ENV`: Render sets it when the app runs, and at build time it would make `npm ci` skip the build tools. Daily limits default to 8 tasks per visitor, 100 tasks a day and 20 rule previews per visitor; change them with `LIMIT_TASKS_PER_VISITOR`, `LIMIT_TASKS_PER_DAY` and `LIMIT_PREVIEWS_PER_VISITOR`. 100 tasks is about what Gemini's free tier (500 calls a day) can serve; for a busy day, use a paid key and raise `LIMIT_TASKS_PER_DAY`.
+**Deploy your own:** in Render, choose **New → Blueprint** and pick this repo. Render reads `render.yaml` and asks for `FEATHERLESS_API_KEY` (from an account Admin, so the app can read the balance), `CHANNEL3_API_KEY`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_VAULT_ID` (the demo buyer, so visitors start connected) and `APP_URL` (the service's own address, shown on its Render page). Don't set `NODE_ENV`: Render sets it when the app runs, and at build time it would make `npm ci` skip the build tools. Daily limits default to 8 tasks per visitor, 100 tasks a day and 20 rule previews per visitor; change them with `LIMIT_TASKS_PER_VISITOR`, `LIMIT_TASKS_PER_DAY` and `LIMIT_PREVIEWS_PER_VISITOR`. On Gemini's free tier (500 calls a day), 100 tasks is about the most it can serve. On Featherless, the spending limit is the real ceiling, and the daily limit keeps one busy day from using it all.
 
 **Checks:** `npm test` (250 tests), `npm run typecheck`, `npm run lint`, `npm run build`. The stack is Next.js 16 (App Router), TypeScript (strict), Zod, Tailwind CSS 4 and Vitest. Money is whole cents (or pence) everywhere and only formatted for display.
 
@@ -139,7 +143,7 @@ In Stripe's Issuing settings, set the real-time authorisation timeout fallback t
 - **One shop receives every payment.** A saved PayPal works only with the shop it was saved for, and paying many different shops needs PayPal partner status. So every payment goes to one sandbox business account; the shop's name goes in the order description, and the payment check still checks it.
 - **Live results show real US shop names and products, but no shop is really paid,** and nothing is ordered. The shop's request to be paid is played by the app.
 - **Visitor data resets on each deploy.** It lives on the service's own disk, so the next visit starts from the seeded demo again.
-- **Daily limits fall back to the offline agent.** Past the limits above, a run uses the offline agent and says so in one line; payments still go through PayPal's sandbox. If Gemini or Channel3 hits its own limit first, the run switches to the offline agent and says so, unless a purchase was already requested; then it stops with a message.
+- **Daily limits fall back to the offline agent.** Past the limits above, a run uses the offline agent and says so in one line; payments still go through PayPal's sandbox. If the AI spending limit or Channel3's own limit is reached first, the run switches to the offline agent and says so, unless a purchase was already requested; then it stops with a message.
 - **PayPal's sandbox doesn't send you back after you agree.** It shows an error page instead, so the app has a **Finish connecting** button that asks PayPal whether you agreed.
 - **The "blocked" headphones need the offline listings.** Live search hasn't returned a used or refurbished listing, so live, the headphones are usually approved.
 - **Spending only.** The app can't stop an agent's non-payment actions, such as sharing an address.
@@ -147,7 +151,7 @@ In Stripe's Issuing settings, set the real-time authorisation timeout fallback t
 
 ## Licence and credits
 
-MIT, see `LICENSE`. Payments: PayPal developer sandbox. Product data: Channel3. Hosting: Render. AI: Google Gemini. The look follows Rochak's portfolio design (site-dime), built with Impeccable. Fonts: Satoshi by Indian Type Foundry, loaded from Fontshare's CDN under the ITF Free Font License (the font file isn't in this repo); Inter by Rasmus Andersson, SIL Open Font License, served by `next/font`. Build plan: `docs/superpowers/plans/2026-10-21-paypal-hackathon.md`.
+MIT, see `LICENSE`. Payments: PayPal developer sandbox. Product data: Channel3. Hosting: Render. AI: Qwen through Featherless; Google Gemini in the hackathon version. The look follows Rochak's portfolio design (site-dime), built with Impeccable. Fonts: Satoshi by Indian Type Foundry, loaded from Fontshare's CDN under the ITF Free Font License (the font file isn't in this repo); Inter by Rasmus Andersson, SIL Open Font License, served by `next/font`. Build plan: `docs/superpowers/plans/2026-10-21-paypal-hackathon.md`.
 
 ---
 

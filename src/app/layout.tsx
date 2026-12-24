@@ -10,6 +10,9 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'sw
 /** Satoshi comes from Fontshare's CDN: its licence allows using it on our own site but not committing the file to a public repo. */
 const SATOSHI_CSS = 'https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap';
 
+/** The portfolio only counts labels on its own list, and drops any others. */
+const CASE_STUDY = 'https://www.rochakagarwal.com/projects/the-payer?utm_source=community&utm_medium=referral&utm_campaign=portfolio&utm_content=footer';
+
 export const metadata: Metadata = { title: 'The Payer', description: 'Spending rules for your AI shopping agent' };
 export const viewport: Viewport = { themeColor: '#fefaf4' };
 export const dynamic = 'force-dynamic';
@@ -49,7 +52,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </div>
         <p className="pb-6 pt-4 text-center text-[0.8125rem] text-muted sm:pt-0">
           Built by{' '}
-          <a href="https://www.rochakagarwal.com" className="underline underline-offset-4">
+          <a href={CASE_STUDY} className="underline underline-offset-4">
             Rochak Agarwal
           </a>
         </p>

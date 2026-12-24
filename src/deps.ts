@@ -7,6 +7,7 @@ import type { FlowDeps } from '@/flow/runs';
 import { QUOTA_NOTICE } from '@/hosted/usage';
 import { createChannel3Search } from '@/integrations/channel3/search';
 import { createClaudeShopper } from '@/integrations/claude/shopper';
+import { createFeatherlessShopper } from '@/integrations/featherless/shopper';
 import { createFirecrawlSearch } from '@/integrations/firecrawl/search';
 import { createGeminiShopper } from '@/integrations/gemini/shopper';
 import { payPalClientFromEnv } from '@/integrations/paypal/client';
@@ -29,7 +30,7 @@ export async function getDeps(opts: { live?: boolean } = {}): Promise<Deps> {
   const clock = () => new Date();
   const rail = getRail(store, clock);
   // Every AI and search piece offline; payments stay as configured.
-  const offline = { fuzzy: keywordChecker, search: fixtureSearch, shopper: createScriptedShopper(clock) };
+  const offline = { fuzzy: keywordChecker, search: fixtureSearch, shopper: createScriptedShopper(clock, { onlyKnown: process.env.HOSTED === '1' }) };
   if (opts.live === false) return { store, clock, parser: patternParser, rail, ...offline }; // past today's limit
   return {
     store,
@@ -65,5 +66,6 @@ function getSearch(name: string | undefined): WebSearch {
 function getShopper(name: string | undefined, clock: () => Date): Shopper {
   if (name === 'claude') return createClaudeShopper({ clock });
   if (name === 'gemini') return createGeminiShopper({ clock });
+  if (name === 'featherless') return createFeatherlessShopper({ clock });
   return createScriptedShopper(clock);
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PurchaseRequest } from '@/domain/types';
 import { FALLBACK, SCENARIOS, fixtureSearch } from './fixtures';
-import { createScriptedShopper } from './scriptedShopper';
+import { ONLY_SUGGESTED, createScriptedShopper } from './scriptedShopper';
 import type { ShopperEvent } from './types';
 
 const clock = () => new Date('2026-11-10T09:00:00Z');
@@ -30,6 +30,13 @@ describe('scripted shopper', () => {
       requestPurchase: async (req) => { requested.push(req); return { outcome: 'approve', reasons: [], summary: '', checker: 'test' }; },
     }, () => {});
     expect(requested[0].merchant).toBe(FALLBACK.pick.merchant);
+  });
+
+  it('with onlyKnown, says so instead of buying something unrelated', async () => {
+    const events: ShopperEvent[] = [];
+    const tools = { searchWeb: fixtureSearch.search, requestPurchase: async (): Promise<never> => { throw new Error('must not buy'); } };
+    await createScriptedShopper(clock, { onlyKnown: true }).run('Buy an umbrella', tools, (e) => events.push(e));
+    expect(events).toEqual([{ kind: 'status', text: ONLY_SUGGESTED }]);
   });
 
   it("the canned search answers an AI agent's own wording for the nephew present", async () => {

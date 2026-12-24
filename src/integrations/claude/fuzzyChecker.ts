@@ -8,7 +8,7 @@ import { explainRule } from '@/rules/explain';
 import { CHECKER_EFFORT, CHECKER_MODEL, claude, type Effort } from './client';
 
 /** Bump on every prompt change so saved eval runs say which prompt produced them. */
-export const PROMPT_VERSION = 'v5';
+export const PROMPT_VERSION = 'v7';
 
 const Flag = z.object({ flagged: z.boolean(), explanation: z.string() });
 export const CheckerOutput = z.object({
@@ -33,6 +33,7 @@ Your job is narrow: report facts. Code decides what happens next.
    - "clear": the purchase clearly does not go against it, or the rule plainly doesn't apply to this kind of purchase.
    - "unsure": the information needed is missing, vague or contradictory.
      If a rule needs a specific fact (a number, a date, a policy) and the text only describes it in general words, that is "unsure": don't turn descriptions like "very good" into numbers.
+     If a rule is only about a special situation (a gift, an automatic renewal, a shop that might be fake) and nothing in the purchase points to that situation, that is "clear". Not being told it's ruled out is not a reason for "unsure"; a hint that it might apply is. For example, a purchase that names no recipient is for the person themselves.
    Explanation: one short plain-English sentence to the person, e.g. "This rate is non-refundable."
 2. hiddenCosts: flag only if the listing mentions charges NOT included in the total (taxes, fees, delivery, deposits) AND adding them could push the purchase over one of the person's amount limits.
    Charges paid later ("payable at the hotel", "on arrival", "at collection") are not in the total. For a per-night or per-item limit, compare the price per unit plus those charges with the limit.

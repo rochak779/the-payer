@@ -2,21 +2,29 @@ import { disconnectPayPal, finishPayPal } from '@/app/actions';
 import { CardIcon } from '@/components/icons';
 import { Button, Note, Panel, ScreenTitle } from '@/components/ui';
 import { paymentsName } from '@/deps';
+import { hostedNote } from '@/hosted/note';
 import { SUGGESTED_TASKS } from '@/demo/demoContent';
 import { vaultIdFor } from '@/integrations/paypal/vault';
 import { currentStore } from '@/store/visitor';
+import { ActiveRules } from './ActiveRules';
 import { AskAgent } from './AskAgent';
 import { ConnectPayPalButton, FinishPayPalButton } from './ConnectPayPalButton';
 
 export default async function AskPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const { paypal } = await searchParams;
+  const db = (await currentStore()).read();
+  const strip = paymentsName() === 'paypal' && <PayPalStrip result={paypal} />;
+  // Connecting your own PayPal is optional while the demo buyer pays, so it waits below the task.
+  const optional = !db.settings.paypal && !db.settings.paypalPending && !paypal && vaultIdFor(db) !== null;
   return (
     <div>
       <ScreenTitle before="Ask the " highlight="agent">
         The agent finds an option and asks to buy it. It never sees how you pay.
       </ScreenTitle>
-      {paymentsName() === 'paypal' && <PayPalStrip result={paypal} />}
-      <AskAgent suggestions={SUGGESTED_TASKS} />
+      {!optional && strip}
+      <ActiveRules rules={db.rules} />
+      <AskAgent suggestions={SUGGESTED_TASKS} note={hostedNote()} />
+      {optional && strip && <div className="mt-8">{strip}</div>}
     </div>
   );
 }
