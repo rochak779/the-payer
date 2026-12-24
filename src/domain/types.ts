@@ -86,6 +86,7 @@ export const PurchaseRequest = z.object({
   purchaseDate: IsoDate,
   agentNote: z.string(), // the agent's own words: untrusted
   listingText: z.string(), // raw merchant text: untrusted
+  condition: z.enum(['new', 'used', 'refurbished', 'unknown']).optional(), // as the shop's offer states it; absent without an offer
 });
 export type PurchaseRequest = z.infer<typeof PurchaseRequest>;
 

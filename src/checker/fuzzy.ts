@@ -8,6 +8,8 @@ export type FuzzyResult = {
   verdicts: Verdict[];
   hiddenCosts: Flag;
   injection: Flag;
+  /** The total looks like only part of the price, or far too low for the item. */
+  priceDoubt?: Flag;
   /** The checker's own reading of what is being bought. The agent's label can be wrong or steered. */
   category?: Category;
 };

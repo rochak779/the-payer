@@ -38,7 +38,8 @@ async function PayPalStrip({ result }: { result: string | string[] | undefined }
     <div className="mb-6 space-y-2">
       <Panel className="flex flex-wrap items-center gap-3 px-4 py-3">
         <CardIcon width={18} height={18} className="shrink-0 text-ink" />
-        <p className="min-w-0 flex-1 text-sm text-ink">
+        {/* The basis lets a long button wrap below the text instead of covering it. */}
+        <p className="min-w-0 flex-[1_1_12rem] text-sm text-ink">
           {own ? 'PayPal connected.'
             : pending ? 'Approve on PayPal in the new tab, then come back and finish.'
             : demo ? 'Using the demo PayPal buyer (sandbox).'

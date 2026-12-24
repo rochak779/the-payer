@@ -4,6 +4,7 @@ import type { Shopper, WebSearch } from '@/agent/types';
 import { keywordChecker } from '@/checker/keywordChecker';
 import { getFuzzyChecker } from '@/checker/registry';
 import type { FlowDeps } from '@/flow/runs';
+import { QUOTA_NOTICE } from '@/hosted/usage';
 import { createChannel3Search } from '@/integrations/channel3/search';
 import { createClaudeShopper } from '@/integrations/claude/shopper';
 import { createFirecrawlSearch } from '@/integrations/firecrawl/search';
@@ -27,10 +28,9 @@ export async function getDeps(opts: { live?: boolean } = {}): Promise<Deps> {
   const store = await currentStore();
   const clock = () => new Date();
   const rail = getRail(store, clock);
-  if (opts.live === false) {
-    // Past today's limit: every AI and search piece goes offline; payments stay as configured.
-    return { store, clock, fuzzy: keywordChecker, parser: patternParser, search: fixtureSearch, shopper: createScriptedShopper(clock), rail };
-  }
+  // Every AI and search piece offline; payments stay as configured.
+  const offline = { fuzzy: keywordChecker, search: fixtureSearch, shopper: createScriptedShopper(clock) };
+  if (opts.live === false) return { store, clock, parser: patternParser, rail, ...offline }; // past today's limit
   return {
     store,
     clock,
@@ -39,6 +39,8 @@ export async function getDeps(opts: { live?: boolean } = {}): Promise<Deps> {
     search: getSearch(process.env.SEARCH),
     shopper: getShopper(process.env.SHOPPER, clock),
     rail,
+    // Hosted only: locally, a developer should see that their key is out of quota.
+    ...(process.env.HOSTED === '1' && { offline: { ...offline, notice: QUOTA_NOTICE } }),
   };
 }
 

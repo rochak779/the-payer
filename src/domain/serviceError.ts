@@ -10,3 +10,9 @@ export function serviceProblem(err: unknown): string | null {
   if (status === 429) return 'is over its usage limit';
   return `returned an error (HTTP ${status})`;
 }
+
+/** A service refused because its quota (429) or prepaid credit (402) is used up. */
+export function overQuota(err: unknown): boolean {
+  const status = err instanceof Error ? (err as { status?: unknown }).status : undefined;
+  return status === 429 || status === 402;
+}

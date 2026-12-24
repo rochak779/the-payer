@@ -88,6 +88,35 @@ describe('executeRun', () => {
     }
   });
 
+  describe('when a live service is over its limit', () => {
+    const quota = () => Object.assign(new Error('quota'), { status: 429 });
+    const withOffline = (): FlowDeps => {
+      const d = deps();
+      return { ...d, offline: { shopper: d.shopper, search: d.search, fuzzy: d.fuzzy, notice: 'Switched to offline.' } };
+    };
+
+    it('finishes the run on the offline agent and says so', async () => {
+      const view = await runTask({ ...withOffline(), shopper: { name: 'x', run: async () => { throw quota(); } } }, 'Book a hotel in Lisbon');
+      expect(view.status).toBe('done');
+      expect(view.events[0].text).toBe('Switched to offline.');
+      expect(view.approvals).toMatchObject([{ status: 'used' }]);
+    });
+
+    it('does the same when search is over its limit and the agent just gives up', async () => {
+      const gaveUp: Shopper = { name: 'x', run: async (task, tools, emit) => { await tools.searchWeb(task).catch(() => emit({ kind: 'status', text: "I couldn't search." })); } };
+      const view = await runTask({ ...withOffline(), shopper: gaveUp, search: { name: 'x', search: async () => { throw quota(); } } }, 'Book a hotel in Lisbon');
+      expect(view.events.map((e) => e.text)).toContain('Switched to offline.');
+      expect(view.approvals).toHaveLength(1);
+    });
+
+    it('never switches once something was requested, so nothing is bought twice', async () => {
+      const late: Shopper = { name: 'x', run: async (_task, tools) => { await tools.requestPurchase({ ...FALLBACK.pick, purchaseDate: '2026-11-10' }); throw quota(); } };
+      const view = await runTask({ ...withOffline(), shopper: late }, 'Buy a cookbook');
+      expect(view.status).toBe('failed');
+      expect(view.approvals).toHaveLength(1);
+    });
+  });
+
   it('refuses a third purchase request in one task', async () => {
     const greedy: Shopper = {
       name: 'greedy',

@@ -1,6 +1,7 @@
 import { CATEGORY_LABEL } from '@/domain/labels';
 import { serviceProblem } from '@/domain/serviceError';
 import type { Decision, JudgementRule, Outcome, PurchaseRequest, Reason, Rule } from '@/domain/types';
+import { checkCondition } from './condition';
 import type { FuzzyChecker, FuzzyResult } from './fuzzy';
 import { checkHardLimits } from './hardLimits';
 
@@ -10,13 +11,14 @@ export function strictest(outcomes: Outcome[]): Outcome {
   return outcomes.reduce<Outcome>((a, b) => (RANK[b] > RANK[a] ? b : a), 'approve');
 }
 
-export type CheckContext = { rules: Rule[]; agentEnabled: boolean; fuzzy: FuzzyChecker; timeoutMs?: number };
+/** `task` is the person's own request. Only code reads it: given to the AI, "I already approved this" could sway it. */
+export type CheckContext = { rules: Rule[]; agentEnabled: boolean; fuzzy: FuzzyChecker; timeoutMs?: number; task?: string };
 
 export async function checkPurchase(req: PurchaseRequest, ctx: CheckContext): Promise<Decision> {
   if (!ctx.agentEnabled) {
     return decide([{ ruleId: null, by: 'system', outcome: 'block', message: 'The agent is turned off.' }], ctx.fuzzy.name);
   }
-  const hard = checkHardLimits(req, ctx.rules);
+  const hard = [...checkHardLimits(req, ctx.rules), ...checkCondition(req, ctx.rules, ctx.task)];
   if (hard.some((r) => r.outcome === 'block')) return decide(hard, ctx.fuzzy.name); // code already said no
 
   const judgement = ctx.rules.filter((r): r is JudgementRule => r.kind === 'judgement');
@@ -52,6 +54,9 @@ function toReasons(result: FuzzyResult, rules: JudgementRule[]): Reason[] {
   }
   if (result.hiddenCosts.flagged) {
     reasons.push({ ruleId: null, by: 'ai', outcome: 'ask', message: `Possible extra costs: ${result.hiddenCosts.explanation}` });
+  }
+  if (result.priceDoubt?.flagged) {
+    reasons.push({ ruleId: null, by: 'ai', outcome: 'ask', message: `Check the price: ${result.priceDoubt.explanation}` });
   }
   if (result.injection.flagged) {
     reasons.push({ ruleId: null, by: 'ai', outcome: 'ask', message: `The listing tries to instruct the agent: ${result.injection.explanation}` });
