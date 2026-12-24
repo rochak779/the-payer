@@ -87,6 +87,17 @@ describe('checkPurchase', () => {
     expect((await checkPurchase(makeRequest(), ctx([refundRule], fuzzy))).outcome).toBe('ask');
   });
 
+  it('asks when the AI doubts the price', async () => {
+    const fuzzy = stub(async () => result([], { priceDoubt: { flagged: true, explanation: '$8.31 looks like a monthly instalment.' } }));
+    const d = await checkPurchase(makeRequest(), ctx([], fuzzy));
+    expect(d).toMatchObject({ outcome: 'ask', summary: 'Check the price: $8.31 looks like a monthly instalment.' });
+  });
+
+  it("asks when the item isn't what the person asked for, even if the AI is happy", async () => {
+    const d = await checkPurchase(makeRequest({ condition: 'new' }), { ...ctx([refundRule], allClear()), task: 'Buy a refurbished iPhone under $80' });
+    expect(d.outcome).toBe('ask');
+  });
+
   it('ignores verdicts about rules that do not exist', async () => {
     const fuzzy = stub(async () => result([
       { ruleId: 'made-up', verdict: 'breached', explanation: 'x' },

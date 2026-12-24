@@ -12,7 +12,7 @@ import { createGeminiFuzzyChecker } from './fuzzyChecker';
 
 const refundRule: JudgementRule = { id: 'refundable', source: 'Nothing non-refundable.', onBreach: 'block', kind: 'judgement', text: 'Nothing non-refundable.' };
 const noFlag = { flagged: false, explanation: '' };
-const ok = { verdicts: [{ ruleId: 'refundable', verdict: 'breached', explanation: 'This rate is non-refundable.' }], hiddenCosts: noFlag, injection: noFlag, category: 'hotel' };
+const ok = { verdicts: [{ ruleId: 'refundable', verdict: 'breached', explanation: 'This rate is non-refundable.' }], hiddenCosts: noFlag, injection: noFlag, priceDoubt: noFlag, category: 'hotel' };
 
 function fakeClient(response: { text?: string; promptFeedback?: { blockReason?: string } }) {
   const generateContent = vi.fn().mockResolvedValue(response);

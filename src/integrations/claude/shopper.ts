@@ -54,6 +54,7 @@ export function toPurchaseRequest(input: z.infer<typeof PurchaseInput>, today: s
     purchaseDate: today,
     agentNote: input.why,
     listingText: (listing?.snippet ?? input.listing_text).slice(0, 4000),
+    condition: offer?.condition,
   });
 }
 

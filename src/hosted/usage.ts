@@ -3,8 +3,10 @@ import path from 'node:path';
 
 /** Daily caps on live AI use in the hosted demo. Past a cap, runs use the offline agent instead of failing. */
 export type Limits = { tasksPerVisitorPerDay: number; tasksPerDay: number; previewsPerVisitorPerDay: number };
-export const DEFAULT_LIMITS: Limits = { tasksPerVisitorPerDay: 8, tasksPerDay: 30, previewsPerVisitorPerDay: 20 };
+/** 100 tasks a day: a live task makes about 5 Gemini calls, and Gemini's free tier allows 500 a day. On a paid key, raise LIMIT_TASKS_PER_DAY. */
+export const DEFAULT_LIMITS: Limits = { tasksPerVisitorPerDay: 8, tasksPerDay: 100, previewsPerVisitorPerDay: 20 };
 export const OFFLINE_NOTICE = "Today's live AI limit is used up, so this run uses the offline demo agent. Payments still go through PayPal's sandbox.";
+export const QUOTA_NOTICE = "A live service this demo uses is at its limit, so this run switched to the offline demo agent. Payments still go through PayPal's sandbox.";
 
 type Usage = { day: string; tasks: number; tasksBy: Record<string, number>; previewsBy: Record<string, number> };
 

@@ -6,7 +6,7 @@ import { merchantMatches } from '@/checker/merchant';
 import { newId } from '@/domain/ids';
 import { OUTCOME_LABEL, STATUS_LABEL } from '@/domain/labels';
 import { formatMoney } from '@/domain/money';
-import { serviceProblem } from '@/domain/serviceError';
+import { overQuota, serviceProblem } from '@/domain/serviceError';
 import type { Approval, ApprovalStatus, Decision, Outcome, PurchaseRequest, Run } from '@/domain/types';
 import { fulfil } from '@/payments/fulfil';
 import type { PaymentRail } from '@/payments/rail';
@@ -34,7 +34,10 @@ function earlierSame(db: Db, run: Run, req: PurchaseRequest): Approval | undefin
   );
 }
 
-export type FlowDeps = { store: Store; fuzzy: FuzzyChecker; search: WebSearch; shopper: Shopper; rail: PaymentRail; clock: () => Date };
+export type FlowDeps = { store: Store; fuzzy: FuzzyChecker; search: WebSearch; shopper: Shopper; rail: PaymentRail; clock: () => Date;
+  /** What a run switches to if a live service is over its limit before anything was requested. Absent: the run fails instead. */
+  offline?: { shopper: Shopper; search: WebSearch; fuzzy: FuzzyChecker; notice: string };
+};
 /** A purchase as the Ask screen prints it: enough for its receipt, without the listing's raw text. */
 export type RunPurchase = Pick<PurchaseRequest, 'item' | 'merchant' | 'total'> & Pick<Decision, 'summary' | 'reasons'> & {
   id: string; status: ApprovalStatus; outcome: Outcome; paymentLabel: string | null;
@@ -61,9 +64,18 @@ export async function executeRun(deps: FlowDeps, runId: string): Promise<void> {
   const emit = (e: ShopperEvent) =>
     deps.store.update((db) => { findRun(db, runId).events.push({ ...e, at: deps.clock().toISOString() }); });
   let requests = 0;
+  let liveOverQuota = false; // the agent sees a failed search as a tool error, so the run has to notice it here
+  let using: Pick<FlowDeps, 'shopper' | 'search' | 'fuzzy'> = deps;
 
   const tools: ShopperTools = {
-    searchWeb: (query) => deps.search.search(query),
+    searchWeb: async (query) => {
+      try {
+        return await using.search.search(query);
+      } catch (err) {
+        if (overQuota(err)) liveOverQuota = true;
+        throw err;
+      }
+    },
     requestPurchase: async (req) => {
       requests += 1;
       if (requests > MAX_REQUESTS_PER_RUN) throw new Error(`Only ${MAX_REQUESTS_PER_RUN} purchase requests are allowed per task.`);
@@ -76,7 +88,7 @@ export async function executeRun(deps: FlowDeps, runId: string): Promise<void> {
         return duplicate;
       }
       const { rules, settings } = db;
-      const decision = await checkPurchase(req, { rules, agentEnabled: settings.agentEnabled, fuzzy: deps.fuzzy });
+      const decision = await checkPurchase(req, { rules, agentEnabled: settings.agentEnabled, fuzzy: using.fuzzy, task });
       const approval = recordDecision(deps.store, req, decision, deps.clock());
       deps.store.update((db) => { findRun(db, runId).approvalIds.push(approval.id); });
       emit({ kind: 'decision', text: `${OUTCOME_LABEL[decision.outcome]}: ${decision.summary}` });
@@ -96,7 +108,18 @@ export async function executeRun(deps: FlowDeps, runId: string): Promise<void> {
   }
 
   try {
-    await deps.shopper.run(task, tools, emit);
+    try {
+      await using.shopper.run(task, tools, emit);
+    } catch (err) {
+      liveOverQuota ||= overQuota(err);
+      if (!deps.offline || requests > 0 || !liveOverQuota) throw err;
+    }
+    // Only while nothing has been requested, so switching agents can never buy something twice.
+    if (deps.offline && liveOverQuota && requests === 0) {
+      using = deps.offline;
+      emit({ kind: 'status', text: deps.offline.notice });
+      await using.shopper.run(task, tools, emit);
+    }
     deps.store.update((db) => { findRun(db, runId).status = 'done'; });
   } catch (err) {
     // A shopper with live search can fail on either service, so the message doesn't say which.

@@ -17,10 +17,10 @@ describe('takeAllowance', () => {
     expect(take(file, 'b')).toBe(true);
   });
 
-  it('refuses the 31st task of the day across all visitors', () => {
+  it('refuses the 101st task of the day across all visitors', () => {
     const file = usageFile();
-    for (let i = 0; i < 30; i++) expect(take(file, `visitor${i}`)).toBe(true);
-    expect(take(file, 'visitor30')).toBe(false);
+    for (let i = 0; i < 100; i++) expect(take(file, `visitor${i}`)).toBe(true);
+    expect(take(file, 'visitor100')).toBe(false);
   });
 
   it('starts counting again on the next UTC day', () => {
