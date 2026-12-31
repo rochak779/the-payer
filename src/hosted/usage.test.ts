@@ -23,6 +23,13 @@ describe('takeAllowance', () => {
     expect(take(file, 'visitor100')).toBe(false);
   });
 
+  it('refuses the 201st preview of the day across all visitors', () => {
+    const file = usageFile();
+    for (let i = 0; i < 200; i++) expect(take(file, `visitor${i}`, day1, 'preview')).toBe(true);
+    expect(take(file, 'visitor200', day1, 'preview')).toBe(false);
+    expect(take(file, 'visitor200')).toBe(true); // tasks have their own cap
+  });
+
   it('starts counting again on the next UTC day', () => {
     const file = usageFile();
     const lateNight = new Date('2026-12-01T23:59:00Z');
