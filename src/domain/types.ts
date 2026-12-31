@@ -43,13 +43,13 @@ export const MerchantRule = z.object({
   ...ruleBase,
   kind: z.literal('merchant'),
   mode: z.enum(['allow_only', 'block']),
-  merchants: z.array(z.string().min(1)).min(1),
+  merchants: z.array(z.string().min(1)).min(1).max(100),
 });
 export const CategoryRule = z.object({
   ...ruleBase,
   kind: z.literal('category'),
   mode: z.enum(['allow_only', 'block']),
-  categories: z.array(Category).min(1),
+  categories: z.array(Category).min(1).max(Category.options.length),
 });
 export const DateWindowRule = z.object({
   ...ruleBase,

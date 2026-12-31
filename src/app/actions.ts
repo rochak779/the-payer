@@ -19,6 +19,9 @@ import { checkedBy, explainRule } from '@/rules/explain';
 import { patternParser } from '@/rules/patternParser';
 import { currentVisitorId } from '@/store/visitor';
 
+/** Far more than anyone types. */
+const MAX_RULES = 100;
+
 export type PreviewItem = { rule: Rule; explanation: string; checkedBy: string };
 
 /** Hosted: false once today's limit for this kind of use is reached. Locally: always true. */
@@ -39,7 +42,7 @@ export async function previewRules(text: string): Promise<PreviewItem[]> {
 }
 
 export async function saveRules(rules: Rule[]): Promise<void> {
-  const parsed = z.array(Rule).parse(rules);
+  const parsed = z.array(Rule).max(MAX_RULES).parse(rules);
   const deps = await getDeps();
   deps.store.update((db) => {
     db.rules = parsed;
