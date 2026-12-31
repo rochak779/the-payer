@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, useTransition, type ComponentType, type SVGProps } from 'react';
 import { startTask } from '@/app/actions';
+import { MAX_TASK_CHARS } from '@/domain/textLimits';
 import { AgentIcon, AlertIcon, ArrowIcon, BagIcon, CardIcon, SearchIcon, StampIcon } from '@/components/icons';
 import { Button, buttonClass, CHIP, FIELD, Note, Nudge, ReasonLines, Receipt, ReceiptHead, ReceiptSection, Stamp, stampFor } from '@/components/ui';
 import { OUTCOME_LABEL, STATUS_LABEL } from '@/domain/labels';
@@ -123,6 +124,7 @@ export function AskAgent({ suggestions, note }: { suggestions: readonly string[]
           onChange={(e) => setTask(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !busy && task.trim()) submit(); }}
           rows={3}
+          maxLength={MAX_TASK_CHARS}
           placeholder="What should the agent buy?"
           className={`${FIELD} min-h-[5.5rem]!`}
         />

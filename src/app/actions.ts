@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { userDecides } from '@/approvals/approvals';
 import { getDeps } from '@/deps';
 import { overQuota } from '@/domain/serviceError';
+import { MAX_RULES_CHARS, MAX_TASK_CHARS } from '@/domain/textLimits';
 import { Rule } from '@/domain/types';
 import { executeRun, startRun } from '@/flow/runs';
 import { payPalClientFromEnv } from '@/integrations/paypal/client';
@@ -31,6 +32,7 @@ async function liveAllowed(kind: 'task' | 'preview'): Promise<boolean> {
 }
 
 export async function previewRules(text: string): Promise<PreviewItem[]> {
+  if (text.length > MAX_RULES_CHARS) throw new Error('Keep your rules under 2,000 characters.');
   // Past the limit this is the pattern reader, which is offline anyway, so nothing is shown.
   const { parser } = await getDeps({ live: await liveAllowed('preview') });
   const rules = await parser.parse(text).catch((err: unknown) => {
@@ -54,6 +56,7 @@ export async function saveRules(rules: Rule[]): Promise<void> {
 export async function startTask(task: string): Promise<string> {
   const trimmed = task.trim();
   if (!trimmed) throw new Error('Tell the agent what you want.');
+  if (trimmed.length > MAX_TASK_CHARS) throw new Error('Keep it under 500 characters.');
   const live = await liveAllowed('task');
   const deps = await getDeps({ live });
   const run = startRun(deps.store, trimmed, deps.clock(), live ? undefined : OFFLINE_NOTICE);

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { previewRules, saveRules, type PreviewItem } from '@/app/actions';
+import { MAX_RULES_CHARS } from '@/domain/textLimits';
 import { CheckIcon, CrossIcon } from '@/components/icons';
 import { Button, EMPTY, FIELD, Highlight, Note, Receipt, SectionHeading } from '@/components/ui';
 
@@ -49,6 +50,7 @@ export function RulesEditor({ initialText, saved }: { initialText: string; saved
           value={text}
           onChange={(e) => { setText(e.target.value); setPreview(null); setMessage(null); }}
           rows={5}
+          maxLength={MAX_RULES_CHARS}
           placeholder="e.g. Up to $80 on any one item. Nothing used or refurbished. Ask me about gifts."
           className={FIELD}
         />
